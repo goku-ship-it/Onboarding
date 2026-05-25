@@ -169,7 +169,7 @@
     .s-item.active .s-num { border-color: var(--blue); background: var(--blue-dim); color: var(--blue); }
     .s-item.done .s-num { background: var(--blue-mid); border-color: var(--blue-mid); color: var(--text); }
     .s-lbl {
-      font-size: 9.5px; font-weight: 703; letter-spacing: 0.8px;
+      font-size: 9.5px; font-weight: 700; letter-spacing: 0.8px;
       text-transform: uppercase; color: var(--dim); margin-top: 7px; text-align: center;
     }
     .s-item.active .s-lbl { color: var(--blue); }
@@ -740,7 +740,7 @@
   // 2. Create a new form and copy your endpoint (looks like https://formspree.io/f/abcdefgh)
   // 3. Replace the placeholder below with your real endpoint
   // ─────────────────────────────────────────────────────────
-  const FORMSPREE_ENDPOINT = 'https://formspree.io/f/YOUR_FORM_ID';
+  const FORMSPREE_ENDPOINT = 'https://formspree.io/f/mzdwjdww';
 
   // ── State ─────────────────────────────────────────
   let step = 1;
@@ -792,7 +792,7 @@
     $('err-banner').style.display = 'none';
 
     if (step === TOTAL) {
-      $('btn-next').textContent = 'Submit →+;
+      $('btn-next').textContent = 'Submit →';
       $('btn-next').onclick = submit;
       buildReview();
     } else {
