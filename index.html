@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AMZ Prep — Client Onboarding 2026</title>
+  <style>
+    /* ─── GATE SCREEN ─────────────────────────────────── */
+    #gate {
+      position: fixed; inset: 0; z-index: 9999;
+      background: #07101C;
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    #gate.hidden { display: none; }
+
+    .gate-card {
+      width: 100%; max-width: 400px;
+      background: #0D1826;
+      border: 1px solid #1C3050;
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .gate-head {
+      padding: 32px 32px 24px;
+      border-bottom: 1px solid #1C3050;
+      text-align: center;
+    }
+    .gate-logo {
+      display: flex; align-items: center; justify-content: center;
+      gap: 10px; margin-bottom: 24px;
+    }
+    .gate-logo-text { font-size: 20px; font-weight: 300; letter-spacing: 0.5px; }
+    .gate-logo-text strong { font-weight: 800; }
+    .gate-lock {
+      width: 52px; height: 52px; border-radius: 50%;
+      background: rgba(75,158,255,0.08);
+      border: 1px solid rgba(75,158,255,0.2);
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 16px; font-size: 22px;
+    }
+    .gate-title { font-size: 18px; font-weight: 300; margin-bottom: 6px; }
+    .gate-title strong { font-weight: 800; }
+    .gate-sub { font-size: 12.5px; color: #7A8BA0; line-height: 1.6; }
+
+    .gate-body { padding: 28px 32px; }
+    .gate-label {
+      display: block; font-size: 10.5px; font-weight: 700;
+      letter-spacing: 1.2px; text-transform: uppercase;
+      color: #7A8BA0; margin-bottom: 10px;
+    }
+    .gate-input-wrap { position: relative; }
+    #gate-input {
+      width: 100%; padding: 13px 48px 13px 16px;
+      background: #070E1A; border: 1px solid #1C3050;
+      border-radius: 9px; font-size: 15px; color: #fff;
+      font-family: inherit; outline: none; letter-spacing: 0.5px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    #gate-input::placeholder { color: #3A5070; }
+    #gate-input:focus { border-color: #4B9EFF; box-shadow: 0 0 0 3px rgba(75,158,255,0.12); }
+    #gate-input.error { border-color: #EF4444; box-shadow: 0 0 0 3px rgba(239,68,68,0.12); animation: shake 0.35s ease; }
+    .gate-eye {
+      position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+      cursor: pointer; color: #3A5070; font-size: 16px; user-select: none;
+      transition: color 0.15s;
+    }
+    .gate-eye:hover { color: #7A8BA0; }
+    #gate-err {
+      display: none; margin-top: 10px;
+      font-size: 12px; color: #FCA5A5; font-weight: 600;
+    }
+    #gate-btn {
+      display: block; width: 100%; margin-top: 20px;
+      padding: 13px; border-radius: 9px;
+      background: #4B9EFF; color: #fff; border: none;
+      font-size: 13.5px; font-weight: 700; font-family: inherit;
+      cursor: pointer; transition: all 0.2s; letter-spacing: 0.3px;
+    }
+    #gate-btn:hover { background: #6AB0FF; transform: translateY(-1px); box-shadow: 0 4px 18px rgba(75,158,255,0.3); }
+    #gate-btn:active { transform: none; }
+
+    .gate-foot {
+      padding: 16px 32px;
+      border-top: 1px solid #1C3050;
+      font-size: 10px; font-weight: 700; letter-spacing: 1.5px;
+      text-transform: uppercase; color: #3A5070; text-align: center;
+    }
+
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20%      { transform: translateX(-7px); }
+      40%      { transform: translateX(7px); }
+      60%      { transform: translateX(-5px); }
+      80%      { transform: translateX(5px); }
+    }
+
+    /* Main page hidden until unlocked */
+    #page { display: none; }
+    #page.visible { display: block; }
+
+    :root {
+      color-scheme: dark;
+      --bg:        #07101C;
+      --surface:   #0D1826;
+      --surface-2: #121F30;
+      --surface-3: #18293E;
+      --border:    #1C3050;
+      --border-hi: #2A4468;
+      --blue:      #4B9EFF;
+      --blue-dim:  #0D2744;
+      --blue-mid:  #1A3A6B;
+      --orange:    #FF8C3A;
+      --orange-dim:#2E1606;
+      --text:      #FFFFFF;
+      --muted:     #7A8BA0;
+      --dim:       #3A5070;
+      --inp:       #070E1A;
+      --green:     #22C55E;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ─── HEADER ─────────────────────────────────────── */
+    .hdr {
+      background: #050D18;
+      border-bottom: 1px solid var(--border);
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .logo { display: flex; align-items: center; gap: 11px; }
+    .logo-icon svg { display: block; }
+    .logo-text { font-size: 22px; font-weight: 300; color: var(--text); letter-spacing: 0.5px; }
+    .logo-text strong { font-weight: 800; }
+    .hdr-right { font-size: 10.5px; font-weight: 700; letter-spacing: 1.8px; text-transform: uppercase; color: var(--muted); }
+    .hdr-right span { color: var(--blue); }
+
+    /* ─── CONTAINER ──────────────────────────────────── */
+    .wrap { max-width: 680px; margin: 0 auto; padding: 32px 16px 60px; }
+
+    /* ─── STEPPER ─────────────────────────────────────── */
+    .stepper {
+      display: flex; align-items: flex-start;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px 28px; margin-bottom: 20px;
+    }
+    .s-item { flex: 1; display: flex; flex-direction: column; align-items: center; position: relative; }
+    .s-item:not(:last-child)::after {
+      content: ''; position: absolute; top: 15px; left: 55%;
+      width: 90%; height: 1px; background: var(--border);
+    }
+    .s-item.done:not(:last-child)::after { background: var(--blue-mid); }
+    .s-num {
+      width: 30px; height: 30px; border-radius: 50%;
+      border: 1px solid var(--border); background: var(--surface-2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 800; color: var(--dim);
+      letter-spacing: 0.5px; position: relative; z-index: 1; transition: all 0.25s;
+    }
+    .s-item.active .s-num { border-color: var(--blue); background: var(--blue-dim); color: var(--blue); }
+    .s-item.done .s-num { background: var(--blue-mid); border-color: var(--blue-mid); color: var(--text); }
+    .s-lbl {
+      font-size: 9.5px; font-weight: 703; letter-spacing: 0.8px;
+      text-transform: uppercase; color: var(--dim); margin-top: 7px; text-align: center;
+    }
+    .s-item.active .s-lbl { color: var(--blue); }
+    .s-item.done .s-lbl { color: var(--muted); }
+
+    /* ─── CARD ────────────────────────────────────────── */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+
+    .c-head {
+      padding: 32px 36px 28px; border-bottom: 1px solid var(--border); position: relative;
+    }
+    .c-phase { font-size: 9.5px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--blue); margin-bottom: 14px; }
+    .c-title { font-size: 28px; font-weight: 300; line-height: 1.15; color: var(--text); margin-bottom: 10px; }
+    .c-title strong { font-weight: 800; }
+    .c-sub { font-size: 13px; color: var(--muted); line-height: 1.65; max-width: 520px; }
+    .c-head::after {
+      content: ''; position: absolute; top: 32px; bottom: 28px; right: 36px;
+      width: 1px; background: linear-gradient(to bottom, var(--blue), transparent); opacity: 0.3;
+    }
+
+    .c-body { padding: 30px 36px; }
+    .c-foot {
+      padding: 18px 36px; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; background: #090F1C;
+    }
+    .foot-meta { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--dim); }
+
+    /* ─── FORM ELEMENTS ────────────────────────────────── */
+    .fg { margin-bottom: 22px; }
+    .frow { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    label.lbl {
+      display: block; font-size: 11px; font-weight: 700;
+      letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px;
+    }
+    .req { color: var(--blue); }
+
+    input[type="text"], input[type="email"], input[type="tel"],
+    input[type="number"], input[type="date"], select, textarea {
+      width: 100%; padding: 11px 14px; background: var(--inp);
+      border: 1px solid var(--border); border-radius: 8px;
+      font-size: 13.5px; color: var(--text); font-family: inherit;
+      outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+      appearance: none; -webkit-appearance: none;
+    }
+    input::placeholder, textarea::placeholder { color: var(--dim); }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--blue); box-shadow: 0 0 0 3px rgba(75,158,255,0.12);
+    }
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%234B9EFF' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px;
+    }
+    select option { background: var(--surface-2); }
+    textarea { resize: vertical; min-height: 90px; line-height: 1.6; }
+    .hint { font-size: 11.5px; color: var(--dim); margin-top: 5px; }
+
+    /* ─── SECTION DIVIDER ──────────────────────────────── */
+    .sec-label {
+      font-size: 9.5px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase;
+      color: var(--blue); padding-bottom: 12px; margin-bottom: 18px; border-bottom: 1px solid var(--border);
+    }
+
+    /* ─── TILES ─────────────────────────────────────────── */
+    .tile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .tile-grid.g3 { grid-template-columns: 1fr 1fr 1fr; }
+    .tile {
+      display: flex; align-items: center; gap: 10px; padding: 11px 13px;
+      background: var(--inp); border: 1px solid var(--border); border-radius: 8px;
+      cursor: pointer; transition: all 0.18s; font-size: 12.5px; font-weight: 500;
+      color: var(--muted); user-select: none;
+    }
+    .tile:hover { border-color: var(--border-hi); color: var(--text); }
+    .tile.on { background: var(--blue-dim); border-color: var(--blue); color: var(--text); }
+    .tile-dot {
+      width: 16px; height: 16px; flex-shrink: 0; border: 1.5px solid var(--border-hi);
+      border-radius: 3px; display: flex; align-items: center; justify-content: center;
+      font-size: 10px; transition: all 0.18s; color: transparent;
+    }
+    .tile.on .tile-dot { background: var(--blue); border-color: var(--blue); color: var(--text); }
+    .tile-radio .tile-dot { border-radius: 50%; }
+    .tile-radio.on .tile-dot { background: var(--blue); border-color: var(--blue); }
+
+    /* ─── TOGGLES ───────────────────────────────────────── */
+    .trow { display: flex; gap: 8px; }
+    .tog {
+      flex: 1; padding: 10px 12px; background: var(--inp);
+      border: 1px solid var(--border); border-radius: 8px;
+      font-size: 12.5px; font-weight: 700; cursor: pointer;
+      color: var(--muted); text-align: center; transition: all 0.18s; letter-spacing: 0.3px;
+    }
+    .tog:hover { border-color: var(--border-hi); color: var(--text); }
+    .tog.on { background: var(--blue-dim); border-color: var(--blue); color: var(--blue); }
+
+    /* ─── CONDITIONAL ─────────────────────────────────── */
+    .cond { display: none; margin-top: 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+    .cond.show { display: block; }
+
+    /* ─── PANELS ──────────────────────────────────────── */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* ─── BUTTONS ─────────────────────────────────────── */
+    .btn {
+      padding: 11px 26px; border-radius: 8px; font-size: 13px; font-weight: 700;
+      cursor: pointer; border: none; font-family: inherit; letter-spacing: 0.3px; transition: all 0.2s;
+    }
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-primary:hover { background: #6AB0FF; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(75,158,255,0.3); }
+    .btn-primary:disabled { background: var(--border); color: var(--dim); cursor: not-allowed; transform: none; box-shadow: none; }
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+    .btn-ghost:hover { border-color: var(--border-hi); color: var(--text); }
+
+    /* ─── REVIEW ──────────────────────────────────────── */
+    .rv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .rv-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .rv-card h4 { font-size: 9px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--blue); margin-bottom: 12px; }
+    .rv-row { display: flex; justify-content: space-between; font-size: 12px; padding: 5px 0; border-bottom: 1px solid var(--border); }
+    .rv-row:last-child { border-bottom: none; }
+    .rv-k { color: var(--muted); }
+    .rv-v { font-weight: 600; text-align: right; max-width: 58%; word-break: break-word; }
+
+    /* ─── SUCCESS ─────────────────────────────────────── */
+    #success { display: none; padding: 60px 36px 52px; text-align: center; }
+    .ok-ring {
+      width: 72px; height: 72px; border-radius: 50%;
+      background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.25);
+      margin: 0 auto 24px; display: flex; align-items: center; justify-content: center; font-size: 30px;
+    }
+    #success .big { font-size: 32px; font-weight: 300; margin-bottom: 8px; }
+    #success .big strong { font-weight: 800; }
+    #success .sub { font-size: 14px; color: var(--muted); max-width: 440px; margin: 0 auto 32px; line-height: 1.7; }
+    .ok-box { max-width: 420px; margin: 0 auto; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 20px; text-align: left; }
+    .ok-title { font-size: 9px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--blue); margin-bottom: 14px; }
+    .ok-row { display: flex; justify-content: space-between; font-size: 12.5px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+    .ok-row:last-child { border-bottom: none; }
+    .ok-k { color: var(--muted); }
+    .ok-v { font-weight: 600; }
+    .ok-note { margin-top: 14px; padding: 13px 15px; background: rgba(75,158,255,0.08); border-left: 2px solid var(--blue); border-radius: 4px; font-size: 12px; color: var(--muted); line-height: 1.65; }
+
+    /* ─── ERROR STATE ─────────────────────────────────── */
+    #err-banner {
+      display: none; margin: 0 36px 20px;
+      padding: 13px 16px; background: rgba(239,68,68,0.08);
+      border: 1px solid rgba(239,68,68,0.3); border-radius: 8px;
+      font-size: 13px; color: #FCA5A5; line-height: 1.5;
+    }
+
+    /* ─── SPINNER ─────────────────────────────────────── */
+    .spin {
+      display: inline-block; width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,0.2); border-top-color: #fff;
+      border-radius: 50%; animation: rot 0.65s linear infinite;
+      margin-right: 7px; vertical-align: middle;
+    }
+    @keyframes rot { to { transform: rotate(360deg); } }
+
+    /* ─── PAGE FOOTER ─────────────────────────────────── */
+    .page-foot {
+      margin-top: 20px; padding: 0 4px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .page-foot-l, .page-foot-r {
+      font-size: 9.5px; font-weight: 700; letter-spacing: 1.5px;
+      text-transform: uppercase; color: var(--dim);
+    }
+
+    /* ─── RESPONSIVE ──────────────────────────────────── */
+    @media (max-width: 540px) {
+      .hdr { padding: 14px 16px; }
+      .wrap { padding: 16px 12px 40px; }
+      .c-head, .c-body, .c-foot { padding-left: 20px; padding-right: 20px; }
+      .frow { grid-template-columns: 1fr; }
+      .rv-grid { grid-template-columns: 1fr; }
+      .tile-grid.g3 { grid-template-columns: 1fr 1fr; }
+      .stepper { padding: 16px 10px; }
+      .s-lbl { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── GATE SCREEN ────────────────────────────────── -->
+<div id="gate">
+  <div class="gate-card">
+    <div class="gate-head">
+      <div class="gate-logo">
+        <svg width="28" height="28" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M17 3L31 11V23L17 31L3 23V11L17 3Z" stroke="white" stroke-width="1.4" stroke-linejoin="round"/>
+          <path d="M17 3L17 15" stroke="white" stroke-width="1.4"/>
+          <path d="M17 15L31 11" stroke="white" stroke-width="1.4"/>
+          <path d="M17 15L3 11" stroke="white" stroke-width="1.4"/>
+        </svg>
+        <div class="gate-logo-text"><strong>amz</strong> prep</div>
+      </div>
+      <div class="gate-lock">🔒</div>
+      <div class="gate-title">Client <strong>onboarding portal.</strong></div>
+      <p class="gate-sub">This portal is invite-only. Enter the access code provided by your AMZ Prep onboarding manager to continue.</p>
+    </div>
+    <div class="gate-body">
+      <label class="gate-label" for="gate-input">Access Code</label>
+      <div class="gate-input-wrap">
+        <input type="password" id="gate-input" placeholder="Enter your access code" autocomplete="off" spellcheck="false">
+        <span class="gate-eye" id="gate-eye" onclick="toggleEye()" title="Show / hide">👁</span>
+      </div>
+      <div id="gate-err">Incorrect access code — please try again.</div>
+      <button id="gate-btn" onclick="tryUnlock()">Unlock Portal →</button>
+    </div>
+    <div class="gate-foot">AMZ Prep · Enterprise Fulfillment · 2026</div>
+  </div>
+</div>
+
+<!-- ── MAIN PAGE (hidden until unlocked) ──────────── -->
+<div id="page">
+
+<!-- ── HEADER ─────────────────────────────────────── -->
+<div class="hdr">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg width="34" height="34" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M17 3L31 11V23L17 31L3 23V11L17 3Z" stroke="white" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M17 3L17 15" stroke="white" stroke-width="1.4"/>
+        <path d="M17 15L31 11" stroke="white" stroke-width="1.4"/>
+        <path d="M17 15L3 11" stroke="white" stroke-width="1.4"/>
+      </svg>
+    </div>
+    <div class="logo-text"><strong>amz</strong> prep</div>
+  </div>
+  <div class="hdr-right"><span>Client Onboarding</span> · 2026</div>
+</div>
+
+<div class="wrap">
+
+  <!-- ── STEPPER ──────────────────────────────────── -->
+  <div class="stepper" id="stepper">
+    <div class="s-item active" id="si-1"><div class="s-num">01</div><div class="s-lbl">Brand</div></div>
+    <div class="s-item" id="si-2"><div class="s-num">02</div><div class="s-lbl">Channels</div></div>
+    <div class="s-item" id="si-3"><div class="s-num">03</div><div class="s-lbl">SKUs</div></div>
+    <div class="s-item" id="si-4"><div class="s-num">04</div><div class="s-lbl">Inbound</div></div>
+    <div class="s-item" id="si-5"><div class="s-num">05</div><div class="s-lbl">Prep & Submit</div></div>
+  </div>
+
+  <!-- ── CARD ─────────────────────────────────────── -->
+  <div class="card" id="main-card">
+
+    <!-- Success screen -->
+    <div id="success">
+      <div class="ok-ring">✓</div>
+      <div class="big">You're <strong>onboarded.</strong></div>
+      <p class="sub">Your information has been received and sent directly to your AMZ Prep onboarding manager. Expect a follow-up within 24 hours.</p>
+      <div class="ok-box" id="ok-box"></div>
+    </div>
+
+    <!-- Form -->
+    <div id="fw">
+
+      <!-- ── STEP 1 ── Brand & Contact ──────────────── -->
+      <div class="panel active" id="p1">
+        <div class="c-head">
+          <div class="c-phase">Phase 01 — Brand &amp; Contact Information</div>
+          <div class="c-title">Your <strong>brand profile.</strong></div>
+          <div class="c-sub">Tell us who you are. This is the foundation of your onboarding roadmap — we use it to assign your team and set your go-live target.</div>
+        </div>
+        <div class="c-body">
+          <div class="frow">
+            <div class="fg">
+              <label class="lbl">Brand / Company Name <span class="req">*</span></label>
+              <input type="text" id="brand" placeholder="e.g. Sprout Organic">
+            </div>
+            <div class="fg">
+              <label class="lbl">Your Name <span class="req">*</span></label>
+              <input type="text" id="cname" placeholder="e.g. Jane Sparv">
+            </div>
+          </div>
+          <div class="frow">
+            <div class="fg">
+              <label class="lbl">Email Address <span class="req">*</span></label>
+              <input type="email" id="cemail" placeholder="jane@yourbrand.com">
+            </div>
+            <div class="fg">
+              <label class="lbl">Phone Number</label>
+              <input type="tel" id="cphone" placeholder="+61 400 000 000">
+            </div>
+          </div>
+          <div class="frow">
+            <div class="fg">
+              <label class="lbl">Target Go-Live Date <span class="req">*</span></label>
+              <input type="date" id="golive">
+            </div>
+            <div class="fg">
+              <label class="lbl">AMZ Prep Warehouse</label>
+              <select id="warehouse">
+                <option value="">Select a location</option>
+                <option value="Black Mountain — Las Vegas, NV">Black Mountain — Las Vegas, NV</option>
+                <option value="Toronto, ON">Toronto, ON</option>
+                <option value="Vancouver, BC">Vancouver, BC</option>
+                <option value="TBD">To Be Confirmed</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── STEP 2 ── Channels ──────────────────────── -->
+      <div class="panel" id="p2">
+        <div class="c-head">
+          <div class="c-phase">Phase 02 — Account Setup &amp; Integrations</div>
+          <div class="c-title">Sales channels &amp; <strong>store config.</strong></div>
+          <div class="c-sub">Your shipping account is configured and integrations connected so your first label prints exactly as priced. Tell us where you sell.</div>
+        </div>
+        <div class="c-body">
+          <div class="fg">
+            <label class="lbl">Channels you sell on <span class="req">*</span></label>
+            <div class="tile-grid" id="channels">
+              <div class="tile" onclick="flip(this)"><div class="tile-dot">✓</div>Amazon FBA</div>
+              <div class="tile" onclick="flip(this)"><div class="tile-dot">✓</div>Amazon FBM</div>
+              <div class="tile" onclick="flip(this)"><div class="tile-dot">✓</div>Shopify DTC</div>
+              <div class="tile" onclick="flip(this)"><div class="tile-dot">✓</div>B2B / Wholesale</div>
+              <div class="tile" onclick="flip(this)"><div class="tile-dot">✓</div>FBT (Target)</div>
+              <div class="tile" onclick="flip(this)"><div class="tile-dot">✓</div>Walmart</div>
+            </div>
+          </div>
+          <div class="frow">
+            <div class="fg">
+              <label class="lbl">Amazon Seller Account ID</label>
+              <input type="text" id="amazon-id" placeholder="e.g. A3XYZABC123456">
+              <p class="hint">Required for FBA/FBM rate testing and label generation.</p>
+            </div>
+            <div class="fg">
+              <label class="lbl">Shopify Store URL</label>
+              <input type="text" id="shopify" placeholder="yourbrand.myshopify.com">
+            </div>
+          </div>
+          <div class="fg">
+            <label class="lbl">SPS Commerce / EDI Integration?</label>
+            <div class="trow">
+              <div class="tog" onclick="setT('sps','Yes',this)">Yes</div>
+              <div class="tog" onclick="setT('sps','No',this)">No</div>
+              <div class="tog on" onclick="setT('sps','Not Sure',this)">Not Sure</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── STEP 3 ── SKUs ──────────────────────────── -->
+      <div class="panel" id="p3">
+        <div class="c-head">
+          <div class="c-phase">Phase 02–03 — SKU &amp; Product Configuration</div>
+          <div class="c-title">SKUs &amp; <strong>product details.</strong></div>
+          <div class="c-sub">We use this to configure your WMS, set up kitting workflows, and ensure every SKU is prepped correctly from day one.</div>
+        </div>
+        <div class="c-body">
+          <div class="frow">
+            <div class="fg">
+              <label class="lbl">Total Active SKUs <span class="req">*</span></label>
+              <input type="number" id="sku-count" placeholder="e.g. 24" min="1">
+            </div>
+            <div class="fg">
+              <label class="lbl">Lot &amp; Expiry Date Tracking?</label>
+              <div class="trow" style="margin-top:7px">
+                <div class="tog" onclick="setT('lot','Yes',this)">Yes</div>
+                <div class="tog on" onclick="setT('lot','No',this)">No</div>
+              </div>
+            </div>
+          </div>
+          <div class="fg">
+            <label class="lbl">SKU List <span class="req">*</span></label>
+            <textarea id="sku-list" placeholder="Paste your SKU list — one per line. Include descriptions if helpful.&#10;&#10;SKU001 — Organic Granola 500g&#10;SKU002 — Mixed Nut Bar 12-Pack"></textarea>
+            <p class="hint">You can also share a file directly with your onboarding manager.</p>
+          </div>
+          <div class="fg">
+            <label class="lbl">Kitting / Bundling Required?</label>
+            <div class="trow">
+              <div class="tog" onclick="setT('kitting','Yes',this);showC('kc',true)">Yes</div>
+              <div class="tog on" onclick="setT('kitting','No',this);showC('kc',false)">No</div>
+            </div>
+            <div class="cond" id="kc">
+              <label class="lbl" style="margin-bottom:7px">Describe kitting / bundling requirements</label>
+              <textarea id="kitting-desc" placeholder="e.g. Bundle SKU001 + SKU002 as a gift pack." style="min-height:75px"></textarea>
+            </div>
+          </div>
+          <div class="fg">
+            <label class="lbl">International Products (customs may apply)?</label>
+            <div class="trow">
+              <div class="tog" onclick="setT('intl','Yes',this);showC('ic',true)">Yes</div>
+              <div class="tog on" onclick="setT('intl','No',this);showC('ic',false)">No</div>
+            </div>
+            <div class="cond" id="ic">
+              <label class="lbl" style="margin-bottom:7px">Customs Broker Name &amp; Contact</label>
+              <input type="text" id="broker" placeholder="e.g. Global Customs Co. — broker@example.com">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── STEP 4 ── Inbound ───────────────────────── -->
+      <div class="panel" id="p4">
+        <div class="c-head">
+          <div class="c-phase">Phase 03 — Inbound Configuration</div>
+          <div class="c-title">Inbound <strong>logistics.</strong></div>
+          <div class="c-sub">How your product arrives at our warehouse — documented, scheduled, and tested. Receiving SLA is 48–72 hours from dock arrival.</div>
+        </div>
+        <div class="c-body">
+          <div class="frow">
+            <div class="fg">
+              <label class="lbl">Ship-From Location <span class="req">*</span></label>
+              <input type="text" id="ship-from" placeholder="e.g. Burleigh Heads, QLD, AU">
+            </div>
+            <div class="fg">
+              <label class="lbl">First Shipment Target Date</label>
+              <input type="date" id="first-ship">
+            </div>
+          </div>
+          <div class="fg">
+            <label class="lbl">Shipping Origin</label>
+            <div class="trow">
+              <div class="tog on" onclick="setT('origin','Domestic',this)">Domestic</div>
+              <div class="tog" onclick="setT('origin','International',this)">International</div>
+            </div>
+          </div>
+          <div class="fg">
+            <label class="lbl">Freight Type <span class="req">*</span></label>
+            <div class="tile-grid g3" id="freight">
+              <div class="tile tile-radio" onclick="radio(this,'freight')"><div class="tile-dot">●</div>LTL</div>
+              <div class="tile tile-radio" onclick="radio(this,'freight')"><div class="tile-dot">●</div>FTL</div>
+              <div class="tile tile-radio" onclick="radio(this,'freight')"><div class="tile-dot">●</div>Container</div>
+              <div class="tile tile-radio" onclick="radio(this,'freight')"><div class="tile-dot">●</div>Parcel</div>
+              <div class="tile tile-radio" onclick="radio(this,'freight')"><div class="tile-dot">●</div>TBD</div>
+            </div>
+          </div>
+          <div class="frow">
+            <div class="fg">
+              <label class="lbl">Freight Arranged By</label>
+              <div class="trow">
+                <div class="tog on" onclick="setT('fby','Customer',this)">Customer</div>
+                <div class="tog" onclick="setT('fby','AMZ Prep',this)">AMZ Prep</div>
+              </div>
+            </div>
+            <div class="fg">
+              <label class="lbl">Approx. Pallets (first shipment)</label>
+              <input type="number" id="pallets" placeholder="e.g. 20" min="1">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── STEP 5 ── Prep & Submit ─────────────────── -->
+      <div class="panel" id="p5">
+        <div class="c-head">
+          <div class="c-phase">Phase 04 — Outbound Configuration &amp; Review</div>
+          <div class="c-title">Prep, packaging &amp; <strong>submit.</strong></div>
+          <div class="c-sub">DTC, FBA, and B2B all live here. SOPs identify prep, kitting, inserts, and packaging so every order ships consistently from day one.</div>
+        </div>
+        <div class="c-body">
+          <div class="sec-label">Prep &amp; Packaging Requirements</div>
+          <div class="fg">
+            <div class="tile-grid" id="prep">
+              <div class="tile" onclick="flip(this)"><div class="tile-dot">✓</div>FNSKU Labels</div>
+              <div class="tile" onclick="flip(this)"><div class="tile-dot">✓</div>Transparency Labels</div>
+              <div class="tile" onclick="flip(this)"><div class="tile-dot">✓</div>Polybags</div>
+              <div class="tile" onclick="flip(this)"><div class="tile-dot">✓</div>Branded / Custom Boxes</div>
+              <div class="tile" onclick="flip(this)"><div class="tile-dot">✓</div>Product Inserts</div>
+              <div class="tile" onclick="flip(this)"><div class="tile-dot">✓</div>Carton Forwarding</div>
+            </div>
+          </div>
+          <div class="frow">
+            <div class="fg">
+              <label class="lbl">Returns SOP</label>
+              <textarea id="returns-sop" placeholder="Restock, quarantine, return to sender, destroy — describe your preference." style="min-height:80px"></textarea>
+            </div>
+            <div class="fg">
+              <label class="lbl">Additional Notes</label>
+              <textarea id="extra-notes" placeholder="Anything else we should know about your brand or requirements." style="min-height:80px"></textarea>
+            </div>
+          </div>
+
+          <div style="border-top:1px solid var(--border);margin:24px 0 22px"></div>
+          <div class="sec-label">Review Your Submission</div>
+          <div class="rv-grid" id="review"></div>
+        </div>
+      </div>
+
+      <!-- Error banner -->
+      <div id="err-banner">
+        ⚠️ Something went wrong sending your form. Please try again, or email us directly at <strong>ops@amzprep.com</strong>.
+      </div>
+
+      <!-- ── CARD FOOTER ─────────────────────────────── -->
+      <div class="c-foot">
+        <button class="btn btn-ghost" id="btn-back" onclick="go(-1)" style="display:none">← Back</button>
+        <div style="display:flex;align-items:center;gap:14px">
+          <span class="foot-meta" id="step-lbl">Step 1 of 5</span>
+          <button class="btn btn-primary" id="btn-next" onclick="go(1)">Continue →</button>
+        </div>
+      </div>
+
+    </div><!-- /fw -->
+  </div><!-- /card -->
+
+  <!-- ── PAGE FOOTER ─────────────────────────────────── -->
+  <div class="page-foot">
+    <div class="page-foot-l">AMZ Prep · Enterprise Fulfillment</div>
+    <div class="page-foot-r" id="phase-tag">● Phase 01 · Brand</div>
+  </div>
+
+</div><!-- /wrap -->
+
+</div><!-- /page -->
+
+<script>
+  // ─────────────────────────────────────────────────────────
+  // ACCESS CODES
+  // Add one code per client. You can use any string — e.g. brand name + year.
+  // Share each client's code privately (email, DM, etc.).
+  // Remove or change a code at any time to revoke access.
+  // ─────────────────────────────────────────────────────────
+  const ACCESS_CODES = [
+    'amzprep2026',     // default / general code
+    // 'sprout2026',   // example: one per client
+    // 'canyon2026',
+  ];
+
+  const SESSION_KEY = 'amzprep_unlocked';
+
+  function tryUnlock() {
+    const input = document.getElementById('gate-input');
+    const err   = document.getElementById('gate-err');
+    const code  = input.value.trim().toLowerCase();
+
+    if (ACCESS_CODES.map(c => c.toLowerCase()).includes(code)) {
+      sessionStorage.setItem(SESSION_KEY, '1');
+      document.getElementById('gate').classList.add('hidden');
+      document.getElementById('page').classList.add('visible');
+      document.getElementById('gate-input').value = '';
+    } else {
+      err.style.display = 'block';
+      input.classList.add('error');
+      input.value = '';
+      setTimeout(() => {
+        input.classList.remove('error');
+        err.style.display = 'none';
+      }, 3000);
+      input.focus();
+    }
+  }
+
+  function toggleEye() {
+    const inp = document.getElementById('gate-input');
+    const eye = document.getElementById('gate-eye');
+    if (inp.type === 'password') { inp.type = 'text'; eye.textContent = '🙈'; }
+    else { inp.type = 'password'; eye.textContent = '👁'; }
+  }
+
+  // Allow Enter key on the gate input
+  document.getElementById('gate-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') tryUnlock();
+  });
+
+  // Auto-unlock if already authenticated this session
+  if (sessionStorage.getItem(SESSION_KEY) === '1') {
+    document.getElementById('gate').classList.add('hidden');
+    document.getElementById('page').classList.add('visible');
+  }
+
+  // ─────────────────────────────────────────────────────────
+  // FORMSPREE SETUP
+  // 1. Sign up free at https://formspree.io
+  // 2. Create a new form and copy your endpoint (looks like https://formspree.io/f/abcdefgh)
+  // 3. Replace the placeholder below with your real endpoint
+  // ─────────────────────────────────────────────────────────
+  const FORMSPREE_ENDPOINT = 'https://formspree.io/f/YOUR_FORM_ID';
+
+  // ── State ─────────────────────────────────────────
+  let step = 1;
+  const TOTAL = 5;
+  const togs = { sps:'Not Sure', lot:'No', kitting:'No', intl:'No', origin:'Domestic', fby:'Customer' };
+  const phaseTags = ['● Phase 01 · Brand','● Phase 02 · Channels','● Phase 03 · SKUs','● Phase 04 · Inbound','● Phase 05 · Prep & Submit'];
+
+  const $ = id => document.getElementById(id);
+  const val = id => { const e = $(id); return e ? e.value.trim() : ''; };
+
+  function setT(k, v, el) {
+    togs[k] = v;
+    el.closest('.trow').querySelectorAll('.tog').forEach(t => t.classList.remove('on'));
+    el.classList.add('on');
+  }
+  function showC(id, show) { $(id).classList.toggle('show', show); }
+  function flip(el) { el.classList.toggle('on'); }
+  function radio(el, gid) {
+    $(gid).querySelectorAll('.tile').forEach(t => t.classList.remove('on'));
+    el.classList.add('on');
+  }
+  function tiles(gid) {
+    return [...$(gid).querySelectorAll('.tile.on')].map(t => t.textContent.trim());
+  }
+
+  // ── Navigation ────────────────────────────────────
+  function go(dir) {
+    if (dir === 1 && !ok(step)) return;
+    const prev = step;
+    step = Math.max(1, Math.min(TOTAL, step + dir));
+
+    $(`p${prev}`).classList.remove('active');
+    $(`p${step}`).classList.add('active');
+
+    const si = $(`si-${prev}`);
+    if (dir === 1) {
+      si.classList.remove('active'); si.classList.add('done');
+      si.querySelector('.s-num').textContent = '✓';
+    } else {
+      si.classList.remove('active');
+      $(`si-${step}`).classList.remove('done');
+      $(`si-${step}`).querySelector('.s-num').textContent = String(step).padStart(2,'0');
+    }
+    $(`si-${step}`).classList.add('active');
+
+    $('btn-back').style.display = step > 1 ? 'block' : 'none';
+    $('step-lbl').textContent = `Step ${step} of ${TOTAL}`;
+    $('phase-tag').textContent = phaseTags[step - 1];
+    $('err-banner').style.display = 'none';
+
+    if (step === TOTAL) {
+      $('btn-next').textContent = 'Submit →+;
+      $('btn-next').onclick = submit;
+      buildReview();
+    } else {
+      $('btn-next').textContent = 'Continue →';
+      $('btn-next').onclick = () => go(1);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ── Validation ────────────────────────────────────
+  function ok(s) {
+    if (s===1) {
+      if (!val('brand'))  { flash('brand','Please enter your brand name.'); return false; }
+      if (!val('cname'))  { flash('cname','Please enter your name.'); return false; }
+      if (!val('cemail') || !val('cemail').includes('@')) { flash('cemail','Please enter a valid email.'); return false; }
+      if (!val('golive')) { flash('golive','Please select a target go-live date.'); return false; }
+    }
+    if (s===2 && tiles('channels').length === 0) { alert('Please select at least one sales channel.'); return false; }
+    if (s===3) {
+      if (!val('sku-count') || parseInt(val('sku-count')) < 1) { flash('sku-count','Please enter your SKU count.'); return false; }
+      if (!val('sku-list')) { flash('sku-list','Please provide your SKU list.'); return false; }
+    }
+    if (s===4) {
+      if (!val('ship-from')) { flash('ship-from','Please enter your ship-from location.'); return false; }
+      if (tiles('freight').length === 0) { alert('Please select a freight type.'); return false; }
+    }
+    return true;
+  }
+
+  function flash(id, msg) {
+    const e = $(id);
+    if (!e) { alert(msg); return; }
+    e.style.borderColor = '#EF4444';
+    e.style.boxShadow = '0 0 0 3px rgba(239,68,68,0.15)';
+    setTimeout(() => { e.style.borderColor = ''; e.style.boxShadow = ''; }, 2500);
+    alert(msg);
+  }
+
+  // ── Review card ───────────────────────────────────
+  function buildReview() {
+    const ch = tiles('channels').join(', ') || '—';
+    const fr = tiles('freight')[0] || '—';
+    const pr = tiles('prep').join(', ') || 'None';
+    $('review').innerHTML = `
+      <div class="rv-card">
+        <h4>Brand &amp; Contact</h4>
+        <div class="rv-row"><span class="rv-k">Brand</span><span class="rv-v">${val('brand')||'—'}</span></div>
+        <div class="rv-row"><span class="rv-k">Contact</span><span class="rv-v">${val('cname')||'—'}</span></div>
+        <div class="rv-row"><span class="rv-k">Email</span><span class="rv-v">${val('cemail')||'—'}</span></div>
+        <div class="rv-row"><span class="rv-k">Go-Live</span><span class="rv-v">${val('golive')||'—'}</span></div>
+        <div class="rv-row"><span class="rv-k">Warehouse</span><span class="rv-v">${val('warehouse')||'TBD'}</span></div>
+      </div>
+      <div class="rv-card">
+        <h4>Channels &amp; Integrations</h4>
+        <div class="rv-row"><span class="rv-k">Channels</span><span class="rv-v">${ch}</span></div>
+        <div class="rv-row"><span class="rv-k">Amazon ID</span><span class="rv-v">${val('amazon-id')||'—'}</span></div>
+        <div class="rv-row"><span class="rv-k">Shopify</span><span class="rv-v">${val('shopify')||'—'}</span></div>
+        <div class="rv-row"><span class="rv-k">SPS / EDI</span><span class="rv-v">${togs['sps']}</span></div>
+      </div>
+      <div class="rv-card">
+        <h4>SKUs &amp; Products</h4>
+        <div class="rv-row"><span class="rv-k">SKU Count</span><span class="rv-v">${val('sku-count')||'—'}</span></div>
+        <div class="rv-row"><span class="rv-k">Kitting</span><span class="rv-v">${togs['kitting']}</span></div>
+        <div class="rv-row"><span class="rv-k">Lot / Expiry</span><span class="rv-v">${togs['lot']}</span></div>
+        <div class="rv-row"><span class="rv-k">International</span><span class="rv-v">${togs['intl']}</span></div>
+      </div>
+      <div class="rv-card">
+        <h4>Inbound Logistics</h4>
+        <div class="rv-row"><span class="rv-k">Ship From</span><span class="rv-v">${val('ship-from')||'—'}</span></div>
+        <div class="rv-row"><span class="rv-k">Origin</span><span class="rv-v">${togs['origin']}</span></div>
+        <div class="rv-row"><span class="rv-k">Freight</span><span class="rv-v">${fr}</span></div>
+        <div class="rv-row"><span class="rv-k">Arranged By</span><span class="rv-v">${togs['fby']}</span></div>
+        <div class="rv-row"><span class="rv-k">Pallets</span><span class="rv-v">${val('pallets')||'TBD'}</span></div>
+      </div>
+      <div class="rv-card" style="grid-column:1/-1">
+        <h4>Prep, Packaging &amp; Notes</h4>
+        <div class="rv-row"><span class="rv-k">Prep Needs</span><span class="rv-v" style="max-width:75%">${pr}</span></div>
+        <div class="rv-row"><span class="rv-k">Returns SOP</span><span class="rv-v" style="max-width:75%">${val('returns-sop')||'Not specified'}</span></div>
+        <div class="rv-row"><span class="rv-k">Notes</span><span class="rv-v" style="max-width:75%">${val('extra-notes')||'None'}</span></div>
+      </div>`;
+  }
+
+  // ── Submit via Formspree ──────────────────────────
+  async function submit() {
+    const btn = $('btn-next');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spin"></span>Submitting…';
+    $('err-banner').style.display = 'none';
+
+    const brand  = val('brand');
+    const email  = val('cemail');
+    const ch     = tiles('channels').join(', ');
+    const fr     = tiles('freight')[0] || 'TBD';
+    const pr     = tiles('prep').join(', ') || 'None';
+
+    const payload = {
+      _subject: `New AMZ Prep Onboarding — ${brand}`,
+      brand,
+      contact_name:      val('cname'),
+      email,
+      phone:             val('cphone') || '—',
+      go_live_date:      val('golive'),
+      warehouse:         val('warehouse') || 'TBD',
+      channels:          ch,
+      amazon_id:         val('amazon-id') || '—',
+      shopify_url:       val('shopify') || '—',
+      sps_edi:           togs['sps'],
+      sku_count:         val('sku-count'),
+      lot_expiry:        togs['lot'],
+      sku_list:          val('sku-list'),
+      kitting:           togs['kitting'],
+      kitting_notes:     val('kitting-desc') || '—',
+      international:     togs['intl'],
+      customs_broker:    val('broker') || '—',
+      ship_from:         val('ship-from'),
+      first_ship_date:   val('first-ship') || 'TBD',
+      shipping_origin:   togs['origin'],
+      freight_type:      fr,
+      freight_by:        togs['fby'],
+      pallets:           val('pallets') || 'TBD',
+      prep_requirements: pr,
+      returns_sop:       val('returns-sop') || '—',
+      notes:             val('extra-notes') || '—',
+    };
+
+    try {
+      const res = await fetch(FORMSPREE_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+      // ── Show success ──────────────────────────────
+      $('fw').style.display = 'none';
+      $('stepper').style.display = 'none';
+      $('success').style.display = 'block';
+      $('ok-box').innerHTML = `
+        <div class="ok-title">Submission Summary</div>
+        <div class="ok-row"><span class="ok-k">Brand</span><span class="ok-v">${brand}</span></div>
+        <div class="ok-row"><span class="ok-k">Contact</span><span class="ok-v">${email}</span></div>
+        <div class="ok-row"><span class="ok-k">Go-Live Target</span><span class="ok-v">${val('golive')||'TBD'}</span></div>
+        <div class="ok-row"><span class="ok-k">Channels</span><span class="ok-v">${ch||'—'}</span></div>
+        <div class="ok-row"><span class="ok-k">Freight Type</span><span class="ok-v">${fr}</span></div>
+        <div class="ok-note">Your onboarding manager will reach out to <strong>${email}</strong> within 24 hours — ops@amzprep.com</div>`;
+      $('phase-tag').textContent = '● Submitted · Client Onboarding 2026';
+
+    } catch (err) {
+      console.error('Formspree error:', err);
+      $('err-banner').style.display = 'block';
+      btn.disabled = false;
+      btn.textContent = 'Submit →';
+    }
+  }
+</script>
+</body>
+</html>
